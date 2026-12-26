@@ -539,7 +539,7 @@ test('without a proper secret, downloads come from Google', async () => {
     app = await run({ HMAC_SECRET: 'short' });
     app.setUpstream(google.fetch);
 
-    const [app] = await check(UBOL);
-    assert.equal(downloadUrl(app), CRX_URL);
+    const [answer] = await check(UBOL);
+    assert.equal(downloadUrl(answer), CRX_URL);
     assert.equal((await request('/ext/proxy?url=x')).status, 404);
 });

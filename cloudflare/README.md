@@ -74,9 +74,6 @@ From now on the workflow runs whenever something changes on `main`, and every fo
 hours to refresh the lists. The other workflow, `images`, builds upstream's Docker
 images whenever their code changes. Nothing here uses those, so you can disable it.
 
-GitHub pauses the schedule of public repos after 60 days without any activity. If
-`built_at` in `/status.json` gets old, enable the workflow again under Actions.
-
 To deploy from your own computer instead, with Node 24.7 or newer and pnpm:
 
 ```sh

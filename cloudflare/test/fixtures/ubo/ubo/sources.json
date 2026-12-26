@@ -1,0 +1,14 @@
+{
+    "lists": {
+        "live/1/2/filters.txt": [
+            "https://one.example/filters.txt",
+            "https://two.example/filters.txt"
+        ]
+    },
+    "patches": {
+        "stored/patches/": [
+            "https://one.example/patches/",
+            "https://two.example/patches/"
+        ]
+    }
+}

@@ -52,12 +52,14 @@ GitHub does all of the work, nothing has to be installed.
 4. **Let push messages through your firewall.** They come from the servers of
    websites, mostly in data centers, and those can't solve a challenge. In the
    Cloudflare dashboard, go to Security → Security rules and create a custom rule:
-   - Expression: `http.host eq "helium.services.edlei.dev"`
+   - Expression: `(http.host eq "helium.services.edlei.dev" and starts_with(http.request.uri.path, "/push/"))`
    - Action: Skip, with "All remaining custom rules", "Browser Integrity Check"
-     and "Security Level" selected
+     and "Security Level" selected, and "Log matching requests" off
    - Order: before any rule that challenges data centers, countries or bots
 
-   Bot Fight Mode can't be skipped, so that has to stay off.
+   Bot Fight Mode can't be skipped, so that has to stay off. Everything outside
+   of `/push/` is only used by your own browser, so it can stay behind the
+   firewall. If that challenges you too, such as on a VPN, leave out the path.
 
 5. **Point Helium here**, in `helium://settings/privacy/services`:
    - "Use your own instance of Helium services":

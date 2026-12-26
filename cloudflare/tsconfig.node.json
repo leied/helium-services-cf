@@ -6,5 +6,10 @@
         "types": ["node"]
     },
     "include": ["scripts/**/*.ts", "test/**/*.ts"],
-    "exclude": ["test/ext.test.ts", "test/ext-unit.test.ts", "test/ext-worker.ts"]
+    "exclude": [
+        "test/ext.test.ts",
+        "test/ext-unit.test.ts",
+        "test/ext-worker.ts",
+        "test/rate-limit.test.ts"
+    ]
 }

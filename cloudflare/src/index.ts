@@ -1,27 +1,37 @@
 import type { Env } from './env.ts';
 import * as Com from './com.ts';
 import * as Ext from './ext/index.ts';
+import * as RateLimit from './rate-limit.ts';
 import * as Ubo from './ubo.ts';
 
-const route = (request: Request, env: Env, ctx: ExecutionContext) => {
-    const { pathname } = new URL(request.url);
-
-    if (pathname === '/') {
-        return Response.redirect('https://helium.computer/', 302);
-    }
+const findHandler = (pathname: string) => {
     if (pathname === '/ext' || pathname.startsWith('/ext/')) {
-        return Ext.handle(request, env, ctx);
+        return Ext.handle;
     }
     if (pathname === '/com') {
-        return Com.handle(request, env, ctx);
+        return Com.handle;
     }
     // block lists normally come straight from the static files, so this only
     // sees the ones that are missing there
     if (pathname.startsWith('/ubo/')) {
-        return Ubo.handle(request, env, ctx);
+        return Ubo.handle;
+    }
+};
+
+const route = async (request: Request, env: Env, ctx: ExecutionContext) => {
+    const { pathname } = new URL(request.url);
+    if (pathname === '/') {
+        return Response.redirect('https://helium.computer/', 302);
     }
 
-    return new Response('not found\n', { status: 404 });
+    const handle = findHandler(pathname);
+    if (!handle) {
+        return new Response('not found\n', { status: 404 });
+    }
+
+    // these all make requests to others
+    return await RateLimit.refuse(request, env.LIMITER) ??
+        await handle(request, env, ctx);
 };
 
 export default {

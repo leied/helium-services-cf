@@ -16,6 +16,8 @@ type Options = {
     main?: string;
     /** vars and secrets on top of the ones in the config */
     vars?: Record<string, string>;
+    /** requests per minute, no test should run into it by accident */
+    limit?: number;
     /** folder to serve in place of the static files */
     assets?: string;
     upstream?: Upstream;
@@ -36,6 +38,9 @@ export const start = async (options: Options) => {
     delete config.env;
     // the custom domain would only be used to pick a Worker, and there is one
     delete config.routes;
+    for (const { simple } of config.ratelimits ?? []) {
+        simple.limit = options.limit ?? 100_000;
+    }
     if (config.assets) {
         config.assets = {
             ...config.assets,

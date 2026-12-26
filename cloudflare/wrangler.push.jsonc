@@ -22,7 +22,7 @@
     },
     "vars": {
         // Same names as upstream, see ../svc/minipush/README.md. The secrets
-        // are set with `npm run setup`, and must never change: every push
+        // are set with `pnpm secrets`, and must never change: every push
         // subscription is tied to them, and to this url.
         "MINIPUSH_BASE_URL": "https://helium.services.edlei.dev/push/",
         // How long to keep messages for a browser which isn't running. At
@@ -33,5 +33,15 @@
         "bindings": [{ "name": "HUB", "class_name": "Hub" }]
     },
     "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Hub"] }],
+    // Per address and minute, see src/rate-limit.ts. Counts connections, and
+    // messages from websites, which may send a few at once.
+    "ratelimits": [
+        {
+            "name": "LIMITER",
+            "namespace_id": "746002",
+            "simple": { "limit": 300, "period": 60 }
+        }
+    ],
+    // no request logs, like upstream
     "observability": { "enabled": false }
 }

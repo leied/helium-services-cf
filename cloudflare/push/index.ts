@@ -1,13 +1,17 @@
 // Web push server, a port of ../../svc/minipush.
 
 import * as HTTP from '../../svc/minipush/lib/util/http.ts';
+import * as RateLimit from '../src/rate-limit.ts';
 import type { Hub } from './hub.ts';
 import * as Upstream from './upstream.ts';
 import * as Webpush from './webpush.ts';
 
 export { Hub } from './hub.ts';
 
-type Env = { HUB: DurableObjectNamespace<Hub> };
+type Env = {
+    HUB: DurableObjectNamespace<Hub>;
+    LIMITER: RateLimit;
+};
 
 const connect = async (request: Request, hub: DurableObjectStub<Hub>) => {
     if (request.headers.get('upgrade')?.toLowerCase() !== 'websocket') {
@@ -31,6 +35,13 @@ export default {
             return new Response(`not configured: ${problem}\n`, {
                 status: HTTP.status.SERVICE_UNAVAILABLE,
             });
+        }
+
+        // The hub has limits of its own, like upstream. This one is checked
+        // before it gets woken up.
+        const refused = await RateLimit.refuse(request, env.LIMITER);
+        if (refused) {
+            return refused;
         }
 
         const upstream = await Upstream.load();

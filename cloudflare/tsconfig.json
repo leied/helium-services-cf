@@ -1,0 +1,22 @@
+{
+    "compilerOptions": {
+        "target": "esnext",
+        "module": "esnext",
+        "moduleResolution": "bundler",
+        "lib": ["esnext"],
+        "types": ["@cloudflare/workers-types"],
+        "strict": true,
+        "noEmit": true,
+        "skipLibCheck": true,
+        "allowImportingTsExtensions": true,
+        "erasableSyntaxOnly": true,
+        "verbatimModuleSyntax": true,
+        // upstream's own files live outside this folder and import Deno-style
+        // names, so point those at the copies installed here.
+        "paths": {
+            "@std/encoding/*": ["./node_modules/@std/encoding/_dist/*.d.ts"],
+            "@zod/zod": ["./node_modules/@zod/zod/index.d.ts"]
+        }
+    },
+    "include": ["src/**/*.ts", "push/**/*.ts"]
+}

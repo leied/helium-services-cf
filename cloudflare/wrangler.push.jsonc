@@ -1,0 +1,32 @@
+{
+    "$schema": "node_modules/wrangler/config-schema.json",
+    // Web push server, a port of ../svc/minipush.
+    "name": "helium-push",
+    "main": "push/index.ts",
+    "compatibility_date": "2026-12-17",
+    "workers_dev": false,
+    "preview_urls": false,
+    // A route wins over the custom domain that wrangler.jsonc sets up on the
+    // same hostname, so deploy that one first: it creates the DNS record.
+    "routes": [
+        {
+            "pattern": "helium.services.edlei.dev/push*",
+            "zone_name": "edlei.dev"
+        }
+    ],
+    // upstream's files import Deno-style names
+    "alias": {
+        "@std/encoding/base64url": "./node_modules/@std/encoding/base64url.js",
+        "@std/encoding/hex": "./node_modules/@std/encoding/hex.js",
+        "@zod/zod": "./node_modules/@zod/zod/index.js"
+    },
+    "vars": {
+        // Same names as upstream, see ../svc/minipush/lib/env.ts
+        "MINIPUSH_BASE_URL": "https://helium.services.edlei.dev/push/"
+    },
+    "durable_objects": {
+        "bindings": [{ "name": "HUB", "class_name": "Hub" }]
+    },
+    "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Hub"] }],
+    "observability": { "enabled": false }
+}

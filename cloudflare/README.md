@@ -29,26 +29,20 @@ Left out on purpose:
 
 ## Setup
 
-You need Node 24.7 or newer, and pnpm.
+GitHub does all of the work, nothing has to be installed.
 
-1. **Deploy.** This creates the DNS record and certificate as well.
+1. **Create an API token** on Cloudflare with [this link](https://dash.cloudflare.com/profile/api-tokens?permissionGroupKeys=%5B%7B%22key%22%3A%22workers_scripts%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22workers_routes%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22account_settings%22%2C%22type%22%3A%22read%22%7D%5D&accountId=*&zoneId=all&name=helium-services%20GitHub),
+   which fills in the permissions. Limit it to your account and the zone
+   `edlei.dev`.
 
-   ```sh
-   cd cloudflare
-   pnpm install
-   pnpm wrangler login    # unless you are logged in already
-   pnpm run deploy
-   ```
+2. **Add it to the repo** on GitHub, under Settings → Secrets and variables →
+   Actions, as `CLOUDFLARE_API_TOKEN`. Add your account id as
+   `CLOUDFLARE_ACCOUNT_ID`.
 
-2. **Create the secrets.** Existing ones are never replaced, so running it again
-   does no harm.
-
-   ```sh
-   pnpm secrets
-   ```
-
-3. **Check.** The certificate can take a few minutes. The first shows when the
-   static files were made, the second says `204`.
+3. **Run the `cloudflare` workflow** under Actions. It tests everything, creates
+   both Workers with the DNS record and certificate, and creates the secrets they
+   need. The certificate can take a few minutes. After that, the first of these
+   shows when the static files were made, and the second says `204`:
 
    ```sh
    curl https://helium.services.edlei.dev/status.json
@@ -65,17 +59,7 @@ You need Node 24.7 or newer, and pnpm.
 
    Bot Fight Mode can't be skipped, so that has to stay off.
 
-5. **Let GitHub do it from now on.** Without this the lists never change.
-   - Create an API token on Cloudflare from the "Edit Cloudflare Workers"
-     template, for your account and the zone `edlei.dev` only.
-   - In the repo, under Settings → Secrets and variables → Actions, add it as
-     `CLOUDFLARE_API_TOKEN`, and your account id as `CLOUDFLARE_ACCOUNT_ID`.
-   - Under Actions, run the `cloudflare` workflow once. Until the token is there
-     it only tests and builds, without deploying.
-   - Disable the `images` workflow. It builds upstream's Docker images whenever
-     their code changes, which nothing here uses.
-
-6. **Point Helium here**, in `helium://settings/privacy/services`:
+5. **Point Helium here**, in `helium://settings/privacy/services`:
    - "Use your own instance of Helium services":
      `https://helium.services.edlei.dev`
    - "Allow receiving push notifications" → "Other":
@@ -83,6 +67,20 @@ You need Node 24.7 or newer, and pnpm.
 
    Websites have to subscribe to notifications again after changing the push
    server. Many do so by themselves the next time you visit.
+
+From now on the workflow runs whenever something changes on `main`, and every four
+hours to refresh the lists. The other workflow, `images`, builds upstream's Docker
+images whenever their code changes. Nothing here uses those, so you can disable it.
+
+To deploy from your own computer instead, with Node 24.7 or newer and pnpm:
+
+```sh
+cd cloudflare
+pnpm install
+pnpm wrangler login
+pnpm run deploy
+pnpm secrets    # never replaces existing ones
+```
 
 ### Things that must not change
 

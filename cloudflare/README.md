@@ -60,10 +60,10 @@ You need Node 24.7 or newer.
      template, for your account and the zone `edlei.dev` only.
    - In the repo, under Settings → Secrets and variables → Actions, add it as
      `CLOUDFLARE_API_TOKEN`, and your account id as `CLOUDFLARE_ACCOUNT_ID`.
-   - Under Actions, enable workflows. Forks start with them turned off.
-   - Open the `cloudflare` workflow, enable it if it asks, and run it once.
-   - Disable the `images` workflow. It builds upstream's Docker images, which
-     nothing here uses.
+   - Under Actions, run the `cloudflare` workflow once. Until the token is there
+     it only tests and builds, without deploying.
+   - Disable the `images` workflow. It builds upstream's Docker images whenever
+     their code changes, which nothing here uses.
 
 5. **Point Helium here**, in `helium://settings/privacy/services`:
    - "Use your own instance of Helium services":

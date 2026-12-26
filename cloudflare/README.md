@@ -29,22 +29,22 @@ Left out on purpose:
 
 ## Setup
 
-You need Node 24.7 or newer.
+You need Node 24.7 or newer, and pnpm.
 
 1. **Deploy.** This creates the DNS record and certificate as well.
 
    ```sh
    cd cloudflare
-   npm ci
-   npx wrangler login    # unless you are logged in already
-   npm run deploy
+   pnpm install
+   pnpm wrangler login    # unless you are logged in already
+   pnpm run deploy
    ```
 
 2. **Create the secrets.** Existing ones are never replaced, so running it again
    does no harm.
 
    ```sh
-   npm run setup
+   pnpm secrets
    ```
 
 3. **Check.** The certificate can take a few minutes. The first shows when the
@@ -55,7 +55,17 @@ You need Node 24.7 or newer.
    curl -o /dev/null -w '%{http_code}\n' https://helium.services.edlei.dev/push/healthcheck
    ```
 
-4. **Let GitHub do it from now on.** Without this the lists never change.
+4. **Let push messages through your firewall.** They come from the servers of
+   websites, mostly in data centers, and those can't solve a challenge. In the
+   Cloudflare dashboard, go to Security → Security rules and create a custom rule:
+   - Expression: `http.host eq "helium.services.edlei.dev"`
+   - Action: Skip, with "All remaining custom rules", "Browser Integrity Check"
+     and "Security Level" selected
+   - Order: before any rule that challenges data centers, countries or bots
+
+   Bot Fight Mode can't be skipped, so that has to stay off.
+
+5. **Let GitHub do it from now on.** Without this the lists never change.
    - Create an API token on Cloudflare from the "Edit Cloudflare Workers"
      template, for your account and the zone `edlei.dev` only.
    - In the repo, under Settings → Secrets and variables → Actions, add it as
@@ -65,7 +75,7 @@ You need Node 24.7 or newer.
    - Disable the `images` workflow. It builds upstream's Docker images whenever
      their code changes, which nothing here uses.
 
-5. **Point Helium here**, in `helium://settings/privacy/services`:
+6. **Point Helium here**, in `helium://settings/privacy/services`:
    - "Use your own instance of Helium services":
      `https://helium.services.edlei.dev`
    - "Allow receiving push notifications" → "Other":
@@ -91,7 +101,7 @@ upstream's files were changed, so merging doesn't cause conflicts.
 
 ```sh
 cd cloudflare
-npm run sync    # fetch, merge, test
+pnpm sync    # fetch, merge, test
 git push
 ```
 
@@ -104,9 +114,9 @@ server. The extension proxy (Rust), the nginx config and parts of the push serve
 had to be rewritten. If upstream changes those, both ways of updating tell you:
 
 ```sh
-npm run check:upstream              # which files changed
-npm run check:upstream -- --diff    # how
-npm run check:upstream -- --done    # once that's taken care of, then commit
+pnpm check:upstream           # which files changed
+pnpm check:upstream --diff    # how
+pnpm check:upstream --done    # once that's taken care of, then commit
 ```
 
 GitHub stops scheduled workflows in public repos after 60 days without a commit,
@@ -117,12 +127,17 @@ and sends an email first. Merging from upstream now and then prevents that.
 
 **Limits.** The Free plan allows 100,000 requests a day for the whole account,
 and 10 ms of CPU time each. Static files don't count. For push, storage runs out
-first, at around 25,000 messages a day. Anyone who knows the address can use this
-instance, and uses up those limits too.
+first, at around 25,000 messages a day.
 
-**Privacy.** Nothing is logged. Google and the filter list hosts don't see your IP
-address or cookies. But an instance only you use can't hide you in a crowd the
-way Helium's does:
+**Strangers.** Helium can't send a password, so anyone who knows the address can
+use this instance. Each address may make 120 requests a minute, and 300 to the
+push server, see `ratelimits` in the wrangler configs. That protects Google and
+Helium's server from being flooded through you. It doesn't protect the daily limit,
+because refused requests count too.
+
+**Privacy.** No requests are logged. Google and the filter list hosts don't see
+your IP address or cookies. But an instance only you use can't hide you in a crowd
+the way Helium's does:
 
 - Cloudflare adds `CF-Worker: edlei.dev` to everything a Worker requests, so
   everyone it talks to sees the domain.
@@ -130,10 +145,19 @@ way Helium's does:
   your own from earlier.
 - Component files are downloaded straight from Helium's server.
 
-**Push.** Messages for a browser which isn't running are kept for 30 seconds, like
-upstream does. Set `MINIPUSH_MAX_TTL_SECONDS` in
-[wrangler.push.jsonc](wrangler.push.jsonc) to keep them longer. They are stored on
-Cloudflare until then. Their content is encrypted, who gets one and when isn't.
+**Push.** Helium keeps a connection to `/push/` open, and gives each website you
+allow an address below it. The website sends its messages there, and they are
+passed on over that connection.
+
+- The website encrypts every message for your browser, and only your browser has
+  the key. Neither this server nor Cloudflare can read them. What they can tell is
+  which browser gets a message, when, and how large it is.
+- Others who use this server only get their own messages. A browser proves who it
+  is with an id signed with `MINIPUSH_HMAC_SECRET`.
+- Messages are deleted once your browser has confirmed them. If it isn't running,
+  they are kept for 30 seconds and then lost, like upstream does. Set
+  `MINIPUSH_MAX_TTL_SECONDS` in [wrangler.push.jsonc](wrangler.push.jsonc) to keep
+  them longer.
 
 **Filter lists.** Lists over 25 MiB don't fit into a static file and are fetched
 when asked for. That's currently one, `urlhaus-1`. If more than a fifth of all
@@ -142,9 +166,9 @@ lists can't be downloaded, the build fails and the last deployment stays.
 ## Development
 
 ```sh
-npm run build       # static files, into .wrangler/static
-npm run check       # types
-npm test            # runs both Workers locally, without network access
-npm run dev         # helium-services on :8787
-npm run dev:push    # helium-push on :8788, needs its secrets in .dev.vars
+pnpm build       # static files, into .wrangler/static
+pnpm check       # types
+pnpm test        # runs both Workers locally, without network access
+pnpm dev         # helium-services on :8787
+pnpm dev:push    # helium-push on :8788, needs its secrets in .dev.vars
 ```

@@ -1,4 +1,4 @@
-import type { Handler } from '../env.ts';
+import * as googleKey from '../generated/google-cup.ts';
+import { createHandler } from './handler.ts';
 
-export const handle: Handler = () =>
-    new Response('not implemented\n', { status: 501 });
+export const handle = createHandler(googleKey);

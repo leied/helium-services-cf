@@ -102,19 +102,21 @@ export class Hub extends DurableObject {
             });
         }
 
+        const helloBy = now + HELLO_TIMEOUT_MS;
+        let wakeBy = helloBy;
         if (this.ctx.getWebSockets().length === 0) {
             this.#keepaliveAt = now + this.#intervalMs;
+            wakeBy = Math.min(wakeBy, this.#keepaliveAt);
         }
 
         const { 0: client, 1: server } = new WebSocketPair();
-        const helloBy = now + HELLO_TIMEOUT_MS;
         this.ctx.acceptWebSocket(server);
         save(server, {
             id: encodeBase64Url(Crypto.rand(9)),
             helloBy,
             channels: new Set(),
         });
-        this.#wakeBy(helloBy);
+        this.#wakeBy(wakeBy);
 
         return new Response(null, { status: 101, webSocket: client });
     }

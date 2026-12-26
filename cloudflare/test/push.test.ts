@@ -377,6 +377,35 @@ describe('connecting', () => {
         await ua.close();
     });
 
+    test('nobody gets the messages of somebody else', async () => {
+        const owner = await node.connect();
+        const uaid = await owner.hello();
+        const { channelID, endpoint } = await owner.register();
+
+        // knows everything about the browser, except for the signature
+        const bytes = Buffer.from(uaid, 'base64url');
+        bytes[bytes.length - 1]! ^= 1;
+        const stranger = await node.connect();
+        const own = await stranger.hello(
+            bytes.toString('base64url'),
+            [channelID],
+        );
+        assert.notEqual(own, uaid);
+        // even signs up for the very same channel
+        const other = await stranger.register(channelID);
+        assert.notEqual(other.endpoint, endpoint);
+
+        await node.push(endpoint, 'private');
+        assert.equal(text((await owner.notification()).data), 'private');
+        await stranger.noNotification();
+
+        // not even while the owner is away
+        await owner.close();
+        await node.push(endpoint, 'private');
+        await stranger.noNotification();
+        await stranger.close();
+    });
+
     test('a new connection supersedes the previous one', async () => {
         const first = await node.connect();
         const uaid = await first.hello();

@@ -16,7 +16,7 @@ type Options = {
     main?: string;
     /** vars and secrets on top of the ones in the config */
     vars?: Record<string, string>;
-    /** folder to serve in place of dist/ */
+    /** folder to serve in place of the static files */
     assets?: string;
     upstream?: Upstream;
 };

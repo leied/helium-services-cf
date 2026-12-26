@@ -1,9 +1,9 @@
-// Collects everything that can be served as a plain file into dist/: block
-// lists, spelling dictionaries and bangs. A GitHub workflow reruns this every
-// few hours, see ../../.github/workflows/cloudflare.yml.
+// Collects everything that can be served as a plain file into one folder:
+// block lists, spelling dictionaries and bangs. A GitHub workflow reruns this
+// every few hours, see ../../.github/workflows/cloudflare.yml.
 
 import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { experimental_readRawConfig } from 'wrangler';
 import * as Bangs from './static/bangs.ts';
@@ -11,21 +11,23 @@ import * as Dictionaries from './static/dictionaries.ts';
 import * as FilterLists from './static/filter-lists.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const dist = join(root, 'dist');
 const cacheDir = join(root, 'node_modules/.cache/helium-services');
-// next to dist/ would be tidier, but this is already ignored by git
 const buildDir = join(cacheDir, `build-${process.pid}`);
 
-const getOrigin = () => {
+const readConfig = () => {
     const { rawConfig } = experimental_readRawConfig({
         config: join(root, 'wrangler.jsonc'),
     });
     const route = rawConfig.routes?.[0];
-    if (typeof route !== 'object') {
-        throw new Error('no custom domain in wrangler.jsonc');
+    const directory = rawConfig.assets?.directory;
+    if (typeof route !== 'object' || !directory) {
+        throw new Error('no custom domain or assets in wrangler.jsonc');
     }
 
-    return `https://${route.pattern}`;
+    return {
+        origin: `https://${route.pattern}`,
+        outDir: join(root, directory),
+    };
 };
 
 // Cloudflare guesses the type from the file name. Block lists are text no
@@ -54,6 +56,7 @@ ${
 };
 
 const build = async () => {
+    const { origin, outDir } = readConfig();
     await mkdir(buildDir, { recursive: true });
     const write = (name: string, text: string) =>
         writeFile(join(buildDir, name), text);
@@ -61,7 +64,7 @@ const build = async () => {
     const parts = [
         Bangs.build(),
         Dictionaries.build(join(buildDir, 'dict'), cacheDir),
-        FilterLists.build(join(buildDir, 'ubo'), `${getOrigin()}/ubo/`),
+        FilterLists.build(join(buildDir, 'ubo'), `${origin}/ubo/`),
     ] as const;
     // if one fails the others are still writing, let them finish
     await Promise.allSettled(parts);
@@ -80,9 +83,10 @@ const build = async () => {
     await write('_headers', getHeaders(lists.saved));
     await write('status.json', `${JSON.stringify(status, null, 2)}\n`);
 
-    // only touch dist/ now that nothing can go wrong anymore
-    await rm(dist, { recursive: true, force: true });
-    await rename(buildDir, dist);
+    // only replace the last one now that nothing can go wrong anymore
+    await rm(outDir, { recursive: true, force: true });
+    await mkdir(dirname(outDir), { recursive: true });
+    await rename(buildDir, outDir);
 
     return status;
 };

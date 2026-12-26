@@ -18,9 +18,10 @@
         "command": "node scripts/generate-cup-key.ts"
     },
     "assets": {
-        "directory": "dist",
+        // in here because it's easily rebuilt, and ignored by git and Syncthing
+        "directory": ".wrangler/static",
         "binding": "ASSETS",
-        // Everything else is served straight from dist/ for free, and only
+        // Everything else is served straight from there for free, and only
         // reaches the Worker when no file matches.
         "run_worker_first": ["/", "/ext", "/ext/*", "/com"]
     },

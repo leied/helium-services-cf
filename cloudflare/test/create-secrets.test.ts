@@ -36,7 +36,7 @@ const setup = async () => {
     const { port } = server.address() as AddressInfo;
     const child = spawn(
         process.execPath,
-        [fileURLToPath(new URL('../scripts/setup.ts', import.meta.url).href)],
+        [fileURLToPath(new URL('../scripts/create-secrets.ts', import.meta.url).href)],
         {
             env: {
                 PATH: process.env.PATH,
@@ -113,6 +113,6 @@ test('changes nothing if it cannot tell what is there', async () => {
     workers = {};
     const { code, output } = await setup();
     assert.equal(code, 1);
-    assert.match(output, /npm run deploy/);
+    assert.match(output, /pnpm run deploy/);
     assert.deepEqual(writes(), []);
 });

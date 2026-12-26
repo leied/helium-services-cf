@@ -1,0 +1,5 @@
+# Both only swap a small launcher for the program it starts, and work as well
+# without that.
+allowBuilds:
+    esbuild: false
+    workerd: false

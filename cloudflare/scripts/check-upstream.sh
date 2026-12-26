@@ -3,9 +3,9 @@
 # rewritten for Workers. This shows what changed in them since the rewrite was
 # last compared with them, which was at the commit in ../upstream-reviewed.
 #
-#   npm run check:upstream              what changed
-#   npm run check:upstream -- --diff    how
-#   npm run check:upstream -- --done    it's taken care of
+#   pnpm check:upstream           what changed
+#   pnpm check:upstream --diff    how
+#   pnpm check:upstream --done    it's taken care of
 set -eu
 cd "$(dirname "$0")/../.."
 

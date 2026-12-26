@@ -34,7 +34,7 @@ const wrangler = (args: string[], input = '') => {
         console.error(stdout);
         console.error(
             `wrangler ${args.slice(0, 2).join(' ')} failed. Did you run`
-                + ' `npm run deploy` first?',
+                + ' `pnpm run deploy` first?',
         );
         process.exit(1);
     }

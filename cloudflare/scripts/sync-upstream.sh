@@ -14,10 +14,10 @@ git remote get-url upstream > /dev/null 2>&1 \
 git fetch --no-tags upstream main
 git merge --no-edit upstream/main
 
-npm ci
-npm run check
-npm test
-npm run --silent check:upstream
+pnpm install --frozen-lockfile
+pnpm run check
+pnpm test
+pnpm --silent run check:upstream
 
 echo
 echo "All good. Once this is pushed, GitHub deploys it."

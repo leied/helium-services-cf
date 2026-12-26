@@ -37,28 +37,33 @@ jobs:
           # check:upstream compares with an older commit
           fetch-depth: 0
 
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          # says which version to use
+          package_json_file: cloudflare/package.json
+
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
-          cache: npm
-          cache-dependency-path: cloudflare/package-lock.json
+          cache: pnpm
+          cache-dependency-path: cloudflare/pnpm-lock.yaml
 
-      - run: npm ci
+      - run: pnpm install --frozen-lockfile
 
       # a scheduled run has the same code as the last one
       - if: github.event_name != 'schedule'
         run: |
-          npm run check
-          npm test
-          npm run --silent check:upstream
+          pnpm run check
+          pnpm test
+          pnpm --silent run check:upstream
 
-      # after npm ci, which starts by deleting node_modules
+      # after the installation, which might tidy up node_modules
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: cloudflare/node_modules/.cache/helium-services
           key: dictionaries-${{ hashFiles('svc/nginx/refresh-dicts.sh') }}
 
-      - run: npm run build
+      - run: pnpm run build
 
       - id: token
         run: |
@@ -71,14 +76,14 @@ jobs:
           TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
 
       - if: steps.token.outputs.exists
-        run: npm run deploy:services
+        run: pnpm run deploy:services
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
       # nothing in the push server depends on the static files
       - if: steps.token.outputs.exists && github.event_name != 'schedule'
-        run: npm run deploy:push
+        run: pnpm run deploy:push
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

@@ -1,0 +1,84 @@
+name: cloudflare
+
+# Deploys ../../cloudflare. The schedule is what keeps block lists fresh, as
+# those are static files. See cloudflare/README.md for how to set it up.
+
+on:
+  schedule:
+    # not on the hour, that's when GitHub is busiest and skips runs
+    - cron: '23 1-21/4 * * *'
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/cloudflare.yml
+      - cloudflare/**
+      - svc/**
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: cloudflare
+
+defaults:
+  run:
+    working-directory: cloudflare
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # check:upstream compares with an older commit
+          fetch-depth: 0
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: cloudflare/package-lock.json
+
+      - run: npm ci
+
+      # a scheduled run has the same code as the last one
+      - if: github.event_name != 'schedule'
+        run: |
+          npm run check
+          npm test
+          npm run --silent check:upstream
+
+      # after npm ci, which starts by deleting node_modules
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: cloudflare/node_modules/.cache/helium-services
+          key: dictionaries-${{ hashFiles('svc/nginx/refresh-dicts.sh') }}
+
+      - run: npm run build
+
+      - id: token
+        run: |
+          if [ -n "$TOKEN" ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Not deployed, there is no CLOUDFLARE_API_TOKEN secret."
+          fi
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+      - if: steps.token.outputs.exists
+        run: npm run deploy:services
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      # nothing in the push server depends on the static files
+      - if: steps.token.outputs.exists && github.event_name != 'schedule'
+        run: npm run deploy:push
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

@@ -12,6 +12,8 @@ type Upstream = (request: Request) => Response | Promise<Response>;
 type Options = {
     /** config file name, relative to cloudflare/ */
     config: 'wrangler.jsonc' | 'wrangler.push.jsonc';
+    /** entry file to use in place of the one in the config */
+    main?: string;
     /** vars and secrets on top of the ones in the config */
     vars?: Record<string, string>;
     /** folder to serve in place of dist/ */
@@ -26,7 +28,11 @@ export const start = async (options: Options) => {
         config: `${root}/${options.config}`,
     });
 
-    const config = { ...rawConfig, vars: { ...rawConfig.vars, ...options.vars } };
+    const config = {
+        ...rawConfig,
+        main: options.main ?? rawConfig.main,
+        vars: { ...rawConfig.vars, ...options.vars },
+    };
     delete config.env;
     // the custom domain would only be used to pick a Worker, and there is one
     delete config.routes;
@@ -44,8 +50,10 @@ export const start = async (options: Options) => {
 
     // the harness sends every outgoing request of the Worker through here
     const realFetch = globalThis.fetch;
-    globalThis.fetch = async (input, init) =>
-        await state.upstream(new Request(input as RequestInfo, init));
+    globalThis.fetch = async (
+        input: string | URL | Request,
+        init?: RequestInit,
+    ) => await state.upstream(new Request(input, init));
 
     const server = createTestHarness({ root, workers: [{ config }] });
     const { url } = await server.listen();

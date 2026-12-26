@@ -22,25 +22,15 @@ let google: Google;
 let origin: string;
 let count = 0;
 
-const restart = (vars: Record<string, string>) =>
-    app.server.update((options) => ({
-        ...options,
-        workers: options.workers.map((worker) =>
-            'config' in worker
-                ? {
-                    config: {
-                        ...worker.config,
-                        main: 'test/ext-worker.ts',
-                        vars: { TEST_CUP_KEY: CUP_KEY, ...vars },
-                    },
-                }
-                : worker
-        ),
-    }));
+const run = (vars: Record<string, string>) =>
+    start({
+        config: 'wrangler.jsonc',
+        main: 'test/ext-worker.ts',
+        vars: { TEST_CUP_KEY: CUP_KEY, ...vars },
+    });
 
 before(async () => {
-    app = await start({ config: 'wrangler.jsonc' });
-    await restart({ HMAC_SECRET: SECRET });
+    app = await run({ HMAC_SECRET: SECRET });
 });
 after(() => app.close());
 
@@ -545,7 +535,9 @@ test('the remaining paths', async () => {
 
 // has to come last, the Worker is restarted with other settings for it
 test('without a proper secret, downloads come from Google', async () => {
-    await restart({ HMAC_SECRET: 'short' });
+    await app.close();
+    app = await run({ HMAC_SECRET: 'short' });
+    app.setUpstream(google.fetch);
 
     const [app] = await check(UBOL);
     assert.equal(downloadUrl(app), CRX_URL);

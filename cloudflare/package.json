@@ -9,7 +9,7 @@
     },
     "scripts": {
         "build": "node scripts/build-static.ts",
-        "check": "node scripts/generate-cup-key.ts && tsc --noEmit",
+        "check": "node scripts/generate-cup-key.ts && tsc --noEmit && tsc --noEmit -p tsconfig.node.json",
         "test": "node --test 'test/*.test.ts'",
         "dev": "wrangler dev",
         "dev:push": "wrangler dev -c wrangler.push.jsonc --port 8788",
@@ -18,12 +18,11 @@
         "deploy:push": "wrangler deploy -c wrangler.push.jsonc",
         "setup": "node scripts/setup.ts",
         "sync": "sh scripts/sync-upstream.sh",
-        "check:upstream": "node scripts/check-upstream.ts"
+        "check:upstream": "sh scripts/check-upstream.sh"
     },
     "devDependencies": {
         "@cloudflare/workers-types": "5.20261217.1",
         "@types/node": "26.6.12",
-        "miniflare": "5.20261217.1",
         "typescript": "7.1.2",
         "wrangler": "4.177.0"
     },

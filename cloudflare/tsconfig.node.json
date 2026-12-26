@@ -1,0 +1,10 @@
+{
+    // The parts which run in Node. Its types and Cloudflare's don't mix, so
+    // tests which import from src/ aren't checked by either config.
+    "extends": "./tsconfig.json",
+    "compilerOptions": {
+        "types": ["node"]
+    },
+    "include": ["scripts/**/*.ts", "test/**/*.ts"],
+    "exclude": ["test/ext.test.ts", "test/ext-unit.test.ts", "test/ext-worker.ts"]
+}

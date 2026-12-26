@@ -18,5 +18,5 @@
             "@zod/zod": ["./node_modules/@zod/zod/index.d.ts"]
         }
     },
-    "include": ["src/**/*.ts", "push/**/*.ts"]
+    "include": ["src/**/*.ts", "push/**/*.ts", "test/ext-worker.ts"]
 }
